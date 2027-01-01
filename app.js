@@ -765,13 +765,47 @@ function exerciseChecklist(checked, action) {
 
 /* ----- 2. Calendrier ----- */
 function viewWeek() {
-  const mode = ui.calMode === 'month' ? 'month' : 'week';
+  const mode = ui.calMode === 'month' || ui.calMode === 'bilan' ? ui.calMode : 'week';
   let h = `<h2 class="screen-title">Calendrier</h2>
   <div class="seg cal-toggle" role="group" aria-label="Affichage du calendrier">
     <button type="button" data-action="cal-mode" data-mode="week" class="${mode === 'week' ? 'on' : ''}" aria-pressed="${mode === 'week'}">Semaine</button>
     <button type="button" data-action="cal-mode" data-mode="month" class="${mode === 'month' ? 'on' : ''}" aria-pressed="${mode === 'month'}">Mois</button>
+    <button type="button" data-action="cal-mode" data-mode="bilan" class="${mode === 'bilan' ? 'on' : ''}" aria-pressed="${mode === 'bilan'}">Bilan</button>
   </div>`;
-  return h + (mode === 'month' ? viewMonth() : viewWeekGrid());
+  return h + (mode === 'month' ? viewMonth() : mode === 'bilan' ? viewBilan() : viewWeekGrid());
+}
+/* Bilan annuel — lecture seule : même décompte que Semaine et Mois
+   (jours cochés = séances principales ; bonus comptés à part). */
+function yearParts(y) {
+  const tk = todayKey();
+  const last = new Date(y, 11, 31);
+  let main = 0, bonus = 0;
+  for (let d = new Date(y, 0, 1); d <= last; d = addDays(d, 1)) {
+    const k = dkey(d);
+    if (k > tk) break;
+    if (isDayChecked(k)) main++;
+    if (isBonus(k)) bonus++;
+  }
+  return { main, bonus };
+}
+function bilanCardHtml(y, sub) {
+  const p = yearParts(y);
+  const unit = `séance${p.main > 1 ? 's' : ''}`;
+  return `<div class="card bilan-card">
+    <h3>Bilan ${y}</h3>
+    <div class="week-total"><div class="n">${p.main}<span> ${unit}</span></div>
+    ${p.bonus ? `<div class="bonus-note">${esc(bonusNote(p.bonus))}</div>` : ''}
+    <div class="muted" style="margin-top:8px">${esc(sub)}</div></div>
+  </div>`;
+}
+function viewBilan() {
+  const y = new Date().getFullYear();
+  let h = '';
+  for (const yy of [2026, 2027]) {
+    const sub = yy < y ? `Séances complétées en ${yy}.` : yy === y ? `Séances complétées en ${yy}, jusqu’à aujourd’hui.` : `L’année ${yy} n’a pas encore commencé.`;
+    h += bilanCardHtml(yy, sub);
+  }
+  return h + `<div class="cal-legends"><p class="cal-legend"><span>Même décompte que Semaine et Mois : les jours cochés. Les bonus sont indiqués à part.</span></p></div>`;
 }
 function viewWeekGrid() {
   const monday = addDays(mondayOf(new Date()), ui.weekOffset * 7);
@@ -1966,7 +2000,7 @@ document.addEventListener('click', (ev) => {
     }
     case 'week-prev': ui.weekOffset--; render(); break;
     case 'week-next': if (ui.weekOffset < 0) ui.weekOffset++; render(); break;
-    case 'cal-mode': ui.calMode = el.dataset.mode === 'month' ? 'month' : 'week'; render(); break;
+    case 'cal-mode': ui.calMode = el.dataset.mode === 'month' || el.dataset.mode === 'bilan' ? el.dataset.mode : 'week'; render(); break;
     case 'kcal-range': {
       const range = el.dataset.range;
       if (!KCAL_RANGES.includes(range) || range === kcalRangeId()) return;
