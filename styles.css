@@ -361,6 +361,8 @@ h3 {
   font-size: 11px;
 }
 .cal-toggle { margin: 0 0 14px; }
+.seg.cal-toggle { grid-template-columns: repeat(3, 1fr); }
+.bilan-card h3 { margin: 0 0 6px; }
 .month-jump { display: grid; grid-template-columns: 1.5fr .8fr; gap: 10px; margin-bottom: 14px; }
 .month-jump select {
   width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 12px;
