@@ -2201,7 +2201,9 @@ document.addEventListener('click', (ev) => {
       const k = todayKey();
       setBoxe(k, !isBoxe(k));
       save(); render();
-      toast(isBoxe(k) ? 'Cours de boxe noté 🥊' : 'Cours de boxe retiré');
+      if (document.getElementById('trophy-overlay').classList.contains('hidden')) {
+        toast(isBoxe(k) ? 'Cours de boxe noté 🥊' : 'Cours de boxe retiré');
+      }
       break;
     }
     case 'boxe-add-date':
@@ -2214,13 +2216,15 @@ document.addEventListener('click', (ev) => {
       if (el.dataset.action === 'boxe-remove-date' || el.dataset.action === 'boxe-remove') {
         if (!isBoxe(k)) { toast('Aucun cours de boxe à cette date'); break; }
         setBoxe(k, false);
-        save(); render(); toast('Cours de boxe retiré');
+        save(); render();
+        if (document.getElementById('trophy-overlay').classList.contains('hidden')) toast('Cours de boxe retiré');
         break;
       }
       if (!add) break;
       if (isBoxe(k)) { toast('Ce cours est déjà noté'); break; }
       setBoxe(k, true);
-      save(); render(); toast('Cours de boxe noté 🥊');
+      save(); render();
+      if (document.getElementById('trophy-overlay').classList.contains('hidden')) toast('Cours de boxe noté 🥊');
       break;
     }
     case 'week-prev': ui.weekOffset--; render(); break;
