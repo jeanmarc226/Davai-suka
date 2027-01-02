@@ -709,17 +709,17 @@ function boxeTrophyBoard() {
     progress: `${Math.min(streak.best, n)} / ${n} semaines`
   });
   return [
-    countMedal('boxe-1', 'Premier round', 1, 'Le premier cours de boxe.'),
-    countMedal('boxe-5', 'Gants lacés', 5, 'Cinq cours de boxe.'),
-    countMedal('boxe-10', 'Garde haute', 10, 'Dix cours de boxe.'),
-    countMedal('boxe-13', 'Premier trimestre', 13, 'Treize cours de boxe, un trimestre au rythme d’un cours par semaine.'),
-    countMedal('boxe-26', 'Mi-parcours', 26, 'Vingt-six cours de boxe.'),
-    countMedal('boxe-39', 'Dernier droit', 39, 'Trente-neuf cours de boxe.'),
-    countMedal('boxe-52', 'Objectif atteint', 52, 'Cinquante-deux cours de boxe.'),
-    streakMedal('boxe-streak-4', 'Quatre rounds', 4),
-    streakMedal('boxe-streak-8', 'Série de huit', 8),
-    streakMedal('boxe-streak-13', 'Trimestre régulier', 13),
-    streakMedal('boxe-streak-26', 'Demi-année au ring', 26)
+    countMedal('boxe-1', 'Cloche de Leningrad', 1, 'Le premier cours de boxe.'),
+    countMedal('boxe-5', 'Gants de la Volga', 5, 'Cinq cours de boxe.'),
+    countMedal('boxe-10', 'Uppercut du Transsibérien', 10, 'Dix cours de boxe.'),
+    countMedal('boxe-13', 'Saison des neiges', 13, 'Treize cours de boxe, un trimestre au rythme d’un cours par semaine.'),
+    countMedal('boxe-26', 'Crochet de la Taïga', 26, 'Vingt-six cours de boxe.'),
+    countMedal('boxe-39', 'Ours de Sibérie', 39, 'Trente-neuf cours de boxe.'),
+    countMedal('boxe-52', 'Ceinture du Tsar', 52, 'Cinquante-deux cours de boxe.'),
+    streakMedal('boxe-streak-4', 'Matriochka', 4),
+    streakMedal('boxe-streak-8', 'Jeu de jambes du Bolchoï', 8),
+    streakMedal('boxe-streak-13', 'Blizzard sans fin', 13),
+    streakMedal('boxe-streak-26', 'Cosmonaute du ring', 26)
   ];
 }
 function medalLabel(t) {
