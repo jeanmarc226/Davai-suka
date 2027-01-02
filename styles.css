@@ -75,13 +75,15 @@ body.semaine,
 body.calories,
 body.programme,
 body.trophees,
-body.donnees { background: transparent; }
+body.donnees,
+body.boxe { background: transparent; }
 body.home::before,
 body.semaine::before,
 body.calories::before,
 body.programme::before,
 body.trophees::before,
-body.donnees::before {
+body.donnees::before,
+body.boxe::before {
   content: "";
   position: fixed;
   z-index: -1;
@@ -103,12 +105,14 @@ body.calories { --poster: url("./images/fond-calories.jpg"); }
 body.programme { --poster: url("./images/fond-programme.jpg"); }
 body.trophees { --poster: url("./images/fond-medailles.jpg"); }
 body.donnees { --poster: url("./images/fond-donnees.jpg"); }
+body.boxe { --poster: url("./images/fond-semaine.jpg"); }
 body.home .hero,
 body.semaine .screen-title,
 body.calories .screen-title,
 body.programme .screen-title,
 body.trophees .screen-title,
-body.donnees .screen-title { padding-top: 18vw; }
+body.donnees .screen-title,
+body.boxe .screen-title { padding-top: 18vw; }
 body {
   font-family: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 16px; line-height: 1.4;
@@ -179,7 +183,8 @@ body.semaine .screen-title,
 body.calories .screen-title,
 body.programme .screen-title,
 body.trophees .screen-title,
-body.donnees .screen-title {
+body.donnees .screen-title,
+body.boxe .screen-title {
   margin-top: 0;
   color: #f2f5f8;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.65), 0 0 16px rgba(0, 0, 0, 0.55);
@@ -304,7 +309,8 @@ h3 {
 .day .dd { font-size: 16px; font-weight: 700; }
 .day .check { width: 34px; height: 34px; min-width: 34px; }
 .day:disabled { opacity: .35; }
-.day .fire { font-size: 12px; height: 14px; line-height: 14px; }
+.day .fire, .day .glove { font-size: 12px; height: 14px; line-height: 14px; }
+.day-col .day { gap: 4px; }
 .day-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .day-col .day { width: 100%; min-height: 92px; padding: 8px 0; }
 .bonus-btn, .cal-bonus {
@@ -363,6 +369,27 @@ h3 {
 .cal-toggle { margin: 0 0 14px; }
 .seg.cal-toggle { grid-template-columns: repeat(3, 1fr); }
 .bilan-card h3 { margin: 0 0 6px; }
+.boxe-bilan { margin-top: 8px; font-weight: 700; }
+.boxe-home .progress { margin-bottom: 8px; }
+.boxe-remind {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 12px;
+  background: var(--card2); color: var(--text); font-size: 14px; line-height: 1.35;
+}
+.stats.boxe-stats { grid-template-columns: 1fr 1fr; margin: 12px 0; }
+.boxe-stats .v { font-size: 20px; }
+.boxe-list { list-style: none; margin: 0; padding: 0; }
+.boxe-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--line);
+}
+.boxe-list li:last-child { border-bottom: 0; }
+.boxe-del { width: auto; min-height: 40px; padding: 8px 12px; }
+.cal-day .boxe-mark { font-size: 11px; line-height: 1; }
+@media (max-width: 390px) {
+  .day .check { width: 28px; height: 28px; min-width: 28px; }
+  .day-col .day { min-height: 96px; padding: 6px 0; }
+  .boxe-stats .stat { padding: 10px 8px; }
+}
 .month-jump { display: grid; grid-template-columns: 1.5fr .8fr; gap: 10px; margin-bottom: 14px; }
 .month-jump select {
   width: 100%; min-height: 52px; padding: 12px 14px; border-radius: 12px;
