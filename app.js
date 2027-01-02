@@ -738,6 +738,8 @@ function maybeShowTrophyOverlay() {
   if (!el || !el.classList.contains('hidden')) return;
   const fresh = unseenTrophies();
   if (!fresh.length) return;
+  const toastEl = document.getElementById('toast');
+  if (toastEl) toastEl.classList.add('hidden');
   const many = fresh.length > 1;
   const title = many ? 'Nouvelles médailles' : medalLabel(fresh[0]);
   const body = many
@@ -955,7 +957,7 @@ function viewBoxe() {
     <div class="progress"><div style="width:${pct}%"></div></div>
     <p class="muted small">${esc(boxePaceText(n, expected))}</p>
     <div class="stats boxe-stats">
-      <div class="stat"><div class="v">${week}<span class="quota-rest">/1</span></div><div class="l">Cette semaine</div></div>
+      <div class="stat"><div class="v">${week}<span class="quota-rest">/1</span></div><div class="l">Cours cette semaine</div></div>
       <div class="stat"><div class="v">${weeks}</div><div class="l">Semaines avec un cours</div></div>
       <div class="stat"><div class="v">${streak.current}</div><div class="l">Série en cours</div></div>
       <div class="stat"><div class="v">${streak.best}</div><div class="l">Meilleure série</div></div>
@@ -968,10 +970,8 @@ function viewBoxe() {
     <h3>Noter un cours passé</h3>
     <label class="f" for="boxe-date">Date du cours</label>
     <input id="boxe-date" type="date" max="${todayKey()}" value="${todayKey()}">
-    <div class="btn-row" style="margin-top:10px">
-      <button class="btn primary" type="button" data-action="boxe-add-date">Ajouter ce cours</button>
-      <button class="btn ghost" type="button" data-action="boxe-remove-date">Retirer ce cours</button>
-    </div>
+    <button class="btn primary" type="button" data-action="boxe-add-date" style="margin-top:10px">Ajouter ce cours</button>
+    <button class="btn ghost" type="button" data-action="boxe-remove-date">Retirer ce cours</button>
   </div>`;
   if (dates.length) {
     h += `<div class="card"><h3>Cours notés</h3><ul class="boxe-list">`;
