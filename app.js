@@ -805,7 +805,7 @@ function viewBilan() {
     const sub = yy < y ? `Séances complétées en ${yy}.` : yy === y ? `Séances complétées en ${yy}, jusqu’à aujourd’hui.` : `L’année ${yy} n’a pas encore commencé.`;
     h += bilanCardHtml(yy, sub);
   }
-  return h + `<div class="cal-legends"><p class="cal-legend"><span>Même décompte que Semaine et Mois : les jours cochés. Les bonus sont indiqués à part.</span></p></div>`;
+  return h;
 }
 function viewWeekGrid() {
   const monday = addDays(mondayOf(new Date()), ui.weekOffset * 7);
