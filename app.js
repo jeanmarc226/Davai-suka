@@ -178,6 +178,7 @@ function load() {
         weightUnit: d.weightUnit === 'lb' ? 'lb' : 'kg',
         days,
         bonusDays: boolMap(d.bonusDays),
+        boxeDays: boolMap(d.boxeDays),
         sessions: Array.isArray(d.sessions) ? d.sessions : [],
         today: d.today || null,
         ...trophyEpochFields(d),
@@ -185,7 +186,7 @@ function load() {
       };
     }
   } catch (e) { console.warn('Lecture des données impossible', e); }
-  return { program: freshProgram(), weight: DEFAULT_WEIGHT, weightSet: false, weightUnit: 'kg', days: {}, bonusDays: {}, sessions: [], today: null, seenTrophies: [], seenTrophyCounts: {}, trophiesStartDate: TROPHY_EPOCH, trophiesEpochApplied: true, parenNamesMigrated: true };
+  return { program: freshProgram(), weight: DEFAULT_WEIGHT, weightSet: false, weightUnit: 'kg', days: {}, bonusDays: {}, boxeDays: {}, sessions: [], today: null, seenTrophies: [], seenTrophyCounts: {}, trophiesStartDate: TROPHY_EPOCH, trophiesEpochApplied: true, parenNamesMigrated: true };
 }
 function trophyEpochFields(d) {
   const applied = d.trophiesEpochApplied === true;
@@ -318,6 +319,106 @@ function isBonus(k) {
 function ensureBonusMap() {
   if (!state.bonusDays || typeof state.bonusDays !== 'object' || Array.isArray(state.bonusDays)) state.bonusDays = {};
   return state.bonusDays;
+}
+function ensureBoxeMap() {
+  if (!state.boxeDays || typeof state.boxeDays !== 'object' || Array.isArray(state.boxeDays)) state.boxeDays = {};
+  return state.boxeDays;
+}
+function isBoxe(k) {
+  const map = state.boxeDays;
+  return !!(map && typeof map === 'object' && !Array.isArray(map) && map[k] === true);
+}
+function boxeDates() {
+  const map = state.boxeDays;
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return [];
+  return Object.keys(map).filter((k) => map[k] === true && /^\d{4}-\d{2}-\d{2}$/.test(k) && k <= todayKey()).sort();
+}
+function setBoxe(k, on) {
+  if (!k || !/^\d{4}-\d{2}-\d{2}$/.test(k) || k > todayKey()) return false;
+  const map = ensureBoxeMap();
+  if (on) map[k] = true;
+  else delete map[k];
+  return true;
+}
+function boxeCountYear(y) {
+  const prefix = String(y) + '-';
+  return boxeDates().filter((k) => k.startsWith(prefix)).length;
+}
+function boxeCountWeek(monday) {
+  let n = 0;
+  for (let i = 0; i < 7; i++) if (isBoxe(dkey(addDays(monday, i)))) n++;
+  return n;
+}
+function boxeWeeksWithClass(y) {
+  const weeks = new Set();
+  const prefix = String(y) + '-';
+  for (const k of boxeDates()) {
+    if (k.startsWith(prefix)) weeks.add(dkey(mondayOf(parseKey(k))));
+  }
+  return weeks.size;
+}
+function boxeWeekMondays() {
+  const weeks = new Set();
+  for (const k of boxeDates()) weeks.add(dkey(mondayOf(parseKey(k))));
+  return [...weeks].sort();
+}
+function boxeStreakInfo() {
+  const weeks = boxeWeekMondays();
+  let best = 0, run = 0, prev = null;
+  const reached = {};
+  for (const w of weeks) {
+    run = prev && dkey(addDays(parseKey(prev), 7)) === w ? run + 1 : 1;
+    if (run > best) best = run;
+    for (const n of [4, 8, 13, 26]) {
+      if (run === n && !reached[n]) reached[n] = w;
+    }
+    prev = w;
+  }
+  const thisMon = dkey(mondayOf(new Date()));
+  const lastMon = dkey(addDays(mondayOf(new Date()), -7));
+  const set = new Set(weeks);
+  let cursor = set.has(thisMon) ? thisMon : (set.has(lastMon) ? lastMon : null);
+  let current = 0;
+  while (cursor && set.has(cursor)) {
+    current++;
+    cursor = dkey(addDays(parseKey(cursor), -7));
+  }
+  return { best, current, reached };
+}
+function boxeWeeksElapsed(y) {
+  const now = new Date();
+  if (y < now.getFullYear()) return 52;
+  if (y > now.getFullYear()) return 0;
+  const start = mondayOf(new Date(y, 0, 1));
+  const cur = mondayOf(now);
+  let n = 0;
+  for (let d = new Date(start); d <= cur; d = addDays(d, 7)) n++;
+  return Math.min(52, n);
+}
+function boxePaceText(n, expected) {
+  if (n > expected) return `En avance sur le rythme (${n} cours, ${expected} semaine${expected > 1 ? 's' : ''} écoulée${expected > 1 ? 's' : ''}).`;
+  if (n < expected) return `En retard sur le rythme (${n} cours, ${expected} semaine${expected > 1 ? 's' : ''} écoulée${expected > 1 ? 's' : ''}).`;
+  return `Dans le rythme (${n} cours pour ${expected} semaine${expected > 1 ? 's' : ''} écoulée${expected > 1 ? 's' : ''}).`;
+}
+function boxeReminderHtml() {
+  const dow = new Date().getDay();
+  if (dow !== 1 && dow !== 3) return '';
+  if (boxeCountWeek(mondayOf(new Date())) > 0) return '';
+  const day = dow === 1 ? 'lundi' : 'mercredi';
+  return `<p class="boxe-remind">C’est ${day} : tes cours de boxe sont souvent le lundi ou le mercredi. Tu peux aussi les noter un autre jour.</p>`;
+}
+function boxeHomeCardHtml() {
+  const y = new Date().getFullYear();
+  const n = boxeCountYear(y);
+  const pct = Math.min(100, Math.round((n / 52) * 100));
+  const week = boxeCountWeek(mondayOf(new Date()));
+  return `<div class="card boxe-home">
+    <div class="row"><h3 style="margin:0">🥊 Boxe</h3><div class="spacer"></div><strong>${n} / 52</strong></div>
+    <div class="progress"><div style="width:${pct}%"></div></div>
+    <p class="muted small" style="margin:0 0 10px">Cette semaine : ${week} / 1 · Objectif ${y}</p>
+    ${boxeReminderHtml()}
+    <button class="btn ghost" type="button" data-action="open-boxe">Ouvrir la section Boxe</button>
+  </div>`;
 }
 function ensureToday() {
   const k = todayKey();
@@ -588,7 +689,38 @@ function trophyBoard() {
     { id: 'pull-1000', group: 'Tractions', name: 'Bras de l’Armée rouge', desc: '1 000 tractions.', unlocked: f.pulls >= 1000, date: amountDate(f.pullsPer, 1000), progress: `${fmtInt(f.pulls)} / ${fmtInt(1000)}` },
     { id: 'pull-5000', group: 'Tractions', name: 'Héros de Berlin', desc: '5 000 tractions.', unlocked: f.pulls >= 5000, date: amountDate(f.pullsPer, 5000), progress: `${fmtInt(f.pulls)} / ${fmtInt(5000)}` }
   ];
-  return defs;
+  return defs.concat(boxeTrophyBoard());
+}
+function boxeTrophyBoard() {
+  const dates = boxeDates();
+  const hit = (n) => (dates.length >= n ? dates[n - 1] : null);
+  const streak = boxeStreakInfo();
+  const countMedal = (id, name, n, desc) => ({
+    id, group: 'Boxe', name, desc,
+    unlocked: dates.length >= n,
+    date: hit(n),
+    progress: `${dates.length} / ${n} cours`
+  });
+  const streakMedal = (id, name, n) => ({
+    id, group: 'Boxe', name,
+    desc: `${n} semaines d’affilée avec un cours de boxe.`,
+    unlocked: streak.best >= n,
+    date: streak.reached[n] || null,
+    progress: `${Math.min(streak.best, n)} / ${n} semaines`
+  });
+  return [
+    countMedal('boxe-1', 'Premier round', 1, 'Le premier cours de boxe.'),
+    countMedal('boxe-5', 'Gants lacés', 5, 'Cinq cours de boxe.'),
+    countMedal('boxe-10', 'Garde haute', 10, 'Dix cours de boxe.'),
+    countMedal('boxe-13', 'Premier trimestre', 13, 'Treize cours de boxe, un trimestre au rythme d’un cours par semaine.'),
+    countMedal('boxe-26', 'Mi-parcours', 26, 'Vingt-six cours de boxe.'),
+    countMedal('boxe-39', 'Dernier droit', 39, 'Trente-neuf cours de boxe.'),
+    countMedal('boxe-52', 'Objectif atteint', 52, 'Cinquante-deux cours de boxe.'),
+    streakMedal('boxe-streak-4', 'Quatre rounds', 4),
+    streakMedal('boxe-streak-8', 'Série de huit', 8),
+    streakMedal('boxe-streak-13', 'Trimestre régulier', 13),
+    streakMedal('boxe-streak-26', 'Demi-année au ring', 26)
+  ];
 }
 function medalLabel(t) {
   return t.count > 1 ? t.name + ' ×' + t.count : t.name;
@@ -606,6 +738,8 @@ function maybeShowTrophyOverlay() {
   if (!el || !el.classList.contains('hidden')) return;
   const fresh = unseenTrophies();
   if (!fresh.length) return;
+  const toastEl = document.getElementById('toast');
+  if (toastEl) toastEl.classList.add('hidden');
   const many = fresh.length > 1;
   const title = many ? 'Nouvelles médailles' : medalLabel(fresh[0]);
   const body = many
@@ -650,17 +784,21 @@ function dismissTrophyOverlay() {
    Écrans
    ========================================================================= */
 const TABS = ['accueil', 'semaine', 'calories', 'programme', 'trophees', 'donnees'];
-function currentTab() { const h = location.hash.replace('#', ''); return TABS.includes(h) ? h : 'accueil'; }
+function currentTab() {
+  const h = location.hash.replace('#', '');
+  if (h === 'boxe') return 'boxe';
+  return TABS.includes(h) ? h : 'accueil';
+}
 
 function render() {
   const tab = currentTab();
   if (tab === 'donnees' && shownTab !== 'donnees') ui.fold['donnees-fold'] = false;
   shownTab = tab;
-  document.body.classList.remove('home', 'semaine', 'calories', 'programme', 'trophees', 'donnees');
+  document.body.classList.remove('home', 'semaine', 'calories', 'programme', 'trophees', 'donnees', 'boxe');
   document.body.classList.add(tab === 'accueil' ? 'home' : tab);
-  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab || (tab === 'boxe' && b.dataset.tab === 'accueil')));
   const app = document.getElementById('app');
-  app.innerHTML = ({ accueil: viewHome, semaine: viewWeek, calories: viewCalories, programme: viewProgram, trophees: viewTrophees, donnees: viewDonnees })[tab]();
+  app.innerHTML = ({ accueil: viewHome, semaine: viewWeek, calories: viewCalories, programme: viewProgram, trophees: viewTrophees, donnees: viewDonnees, boxe: viewBoxe })[tab]();
   maybeShowTrophyOverlay();
   musicPaint();
   bindKcalChart();
@@ -698,6 +836,7 @@ function viewHome() {
     <div class="stat"><div class="v">${weekQuotaHtml(week.main, week.bonus)}</div><div class="l"><span class="l-main">Séances complétées</span><span class="l-sub">cette semaine</span></div></div>
     <div class="stat"><div class="v">${state.sessions.length}</div><div class="l"><span class="l-main">Séances complétées</span><span class="l-sub">au total</span></div></div>
   </div>`;
+  h += boxeHomeCardHtml();
 
   if (done) {
     h += `<div class="done-banner">
@@ -791,12 +930,68 @@ function yearParts(y) {
 function bilanCardHtml(y, sub) {
   const p = yearParts(y);
   const unit = `séance${p.main > 1 ? 's' : ''}`;
+  const boxe = boxeCountYear(y);
   return `<div class="card bilan-card">
     <h3>Bilan ${y}</h3>
     <div class="week-total"><div class="n">${p.main}<span> ${unit}</span></div>
     ${p.bonus ? `<div class="bonus-note">${esc(bonusNote(p.bonus))}</div>` : ''}
+    <div class="boxe-bilan">Boxe : ${boxe} cours</div>
     <div class="muted" style="margin-top:8px">${esc(sub)}</div></div>
   </div>`;
+}
+function viewBoxe() {
+  const y = new Date().getFullYear();
+  const n = boxeCountYear(y);
+  const pct = Math.min(100, Math.round((n / 52) * 100));
+  const monday = mondayOf(new Date());
+  const week = boxeCountWeek(monday);
+  const weeks = boxeWeeksWithClass(y);
+  const expected = boxeWeeksElapsed(y);
+  const streak = boxeStreakInfo();
+  const todayOn = isBoxe(todayKey());
+  const dates = boxeDates().slice().reverse();
+  let h = `<h2 class="screen-title">Boxe</h2>
+  <button class="btn ghost" type="button" data-action="go-home">← Accueil</button>
+  <div class="card">
+    <div class="row"><h3 style="margin:0">Objectif ${y}</h3><div class="spacer"></div><strong>${n} / 52 cours</strong></div>
+    <div class="progress"><div style="width:${pct}%"></div></div>
+    <p class="muted small">${esc(boxePaceText(n, expected))}</p>
+    <div class="stats boxe-stats">
+      <div class="stat"><div class="v">${week}<span class="quota-rest">/1</span></div><div class="l">Cours cette semaine</div></div>
+      <div class="stat"><div class="v">${weeks}</div><div class="l">Semaines avec un cours</div></div>
+      <div class="stat"><div class="v">${streak.current}</div><div class="l">Série en cours</div></div>
+      <div class="stat"><div class="v">${streak.best}</div><div class="l">Meilleure série</div></div>
+    </div>
+    ${boxeReminderHtml()}
+    <button class="btn ${todayOn ? 'ghost' : 'primary'}" type="button" data-action="boxe-today">${todayOn ? 'Annuler le cours d’aujourd’hui' : 'J’ai fait ma boxe aujourd’hui'}</button>
+    <p class="muted small" style="margin-top:10px">Un cours de boxe ne coche pas la séance d’entraînement du jour. Un seul cours par date.</p>
+  </div>
+  <div class="card">
+    <h3>Noter un cours passé</h3>
+    <label class="f" for="boxe-date">Date du cours</label>
+    <input id="boxe-date" type="date" max="${todayKey()}" value="${todayKey()}">
+    <button class="btn primary" type="button" data-action="boxe-add-date" style="margin-top:10px">Ajouter ce cours</button>
+    <button class="btn ghost" type="button" data-action="boxe-remove-date">Retirer ce cours</button>
+  </div>`;
+  if (dates.length) {
+    h += `<div class="card"><h3>Cours notés</h3><ul class="boxe-list">`;
+    for (const k of dates) {
+      h += `<li><span>${esc(fmtTrophyDate(k))}</span><button type="button" class="btn ghost boxe-del" data-action="boxe-remove" data-date="${k}">Retirer</button></li>`;
+    }
+    h += `</ul></div>`;
+  }
+  const medals = boxeTrophyBoard();
+  h += `<h3 class="trophy-group">Médailles de boxe</h3><div class="trophy-grid">`;
+  for (const t of medals) {
+    const when = !t.unlocked ? t.progress : (t.date ? `Obtenu le ${fmtTrophyDate(t.date)}` : 'Obtenu');
+    h += `<article class="trophy ${t.unlocked ? 'unlocked' : 'locked'}">
+      <img src="images/etoile-kremlin.png" alt="" width="72" height="72" class="${t.unlocked ? 'on' : 'off'}">
+      <div class="trophy-name">${esc(t.name)}</div>
+      <p class="trophy-desc">${esc(t.desc)}</p>
+      <div class="trophy-progress">${esc(when)}</div>
+    </article>`;
+  }
+  return h + `</div>`;
 }
 function viewBilan() {
   const y = new Date().getFullYear();
@@ -830,6 +1025,7 @@ function viewWeekGrid() {
         <span class="dn">${DAY_SHORT[i]}</span><span class="dd">${d.getDate()}</span>
         <span class="check ${on ? 'on' : ''}">✓</span>
         <span class="fire">${loggedOn(k) ? '🔥' : ''}</span>
+        <span class="glove">${isBoxe(k) ? '🥊' : ''}</span>
       </button>
       <button type="button" class="bonus-btn${bonus ? ' on' : ''}" data-action="toggle-bonus" data-date="${k}" ${future ? 'disabled' : ''} aria-pressed="${bonus}" aria-label="Bonus ${DAY_SHORT[i]} ${d.getDate()}">
         <span class="star" aria-hidden="true">★</span><span class="bonus-lbl">Bonus</span>
@@ -844,6 +1040,7 @@ function viewWeekGrid() {
   <div class="cal-legends">
     <p class="cal-legend"><span class="check on sym" aria-hidden="true">✓</span><span>= séance complétée précédemment</span></p>
     <p class="cal-legend"><span class="sym" aria-hidden="true">🔥</span><span>= séance enregistrée ce jour-là</span></p>
+    <p class="cal-legend"><span class="sym" aria-hidden="true">🥊</span><span>= cours de boxe</span></p>
   </div>`;
   return h;
 }
@@ -881,7 +1078,7 @@ function viewMonth() {
     const bonus = isBonus(k);
     const future = k > tk;
     h += `<div class="cal-cell">
-      <button type="button" class="cal-day${on ? ' on' : ''}${k === tk ? ' today' : ''}" data-action="toggle-day" data-date="${k}" ${future ? 'disabled' : ''} aria-pressed="${on}" aria-label="${d} ${esc(MONTH_FR[m])} ${y}${on ? ', coché' : ''}">${d}${on ? '<span class="mark" aria-hidden="true">✓</span>' : ''}</button>
+      <button type="button" class="cal-day${on ? ' on' : ''}${k === tk ? ' today' : ''}" data-action="toggle-day" data-date="${k}" ${future ? 'disabled' : ''} aria-pressed="${on}" aria-label="${d} ${esc(MONTH_FR[m])} ${y}${on ? ', coché' : ''}${isBoxe(k) ? ', boxe' : ''}">${d}${on ? '<span class="mark" aria-hidden="true">✓</span>' : ''}${isBoxe(k) ? '<span class="mark boxe-mark" aria-hidden="true">🥊</span>' : ''}</button>
       <button type="button" class="cal-bonus${bonus ? ' on' : ''}" data-action="toggle-bonus" data-date="${k}" ${future ? 'disabled' : ''} aria-pressed="${bonus}" aria-label="Bonus ${d} ${esc(MONTH_FR[m])} ${y}">★</button>
     </div>`;
   }
@@ -1997,6 +2194,38 @@ document.addEventListener('click', (ev) => {
       const t = ensureToday();
       t.bonus = { started: false, checked: [] };
       save(); render(); break;
+    }
+    case 'open-boxe': location.hash = 'boxe'; window.scrollTo(0, 0); break;
+    case 'go-home': location.hash = 'accueil'; window.scrollTo(0, 0); break;
+    case 'boxe-today': {
+      const k = todayKey();
+      setBoxe(k, !isBoxe(k));
+      save(); render();
+      if (document.getElementById('trophy-overlay').classList.contains('hidden')) {
+        toast(isBoxe(k) ? 'Cours de boxe noté 🥊' : 'Cours de boxe retiré');
+      }
+      break;
+    }
+    case 'boxe-add-date':
+    case 'boxe-remove-date':
+    case 'boxe-remove': {
+      const input = document.getElementById('boxe-date');
+      const k = el.dataset.action === 'boxe-remove' ? el.dataset.date : (input && input.value);
+      if (!k || k > todayKey()) { toast('Choisis une date jusqu’à aujourd’hui'); break; }
+      const add = el.dataset.action === 'boxe-add-date';
+      if (el.dataset.action === 'boxe-remove-date' || el.dataset.action === 'boxe-remove') {
+        if (!isBoxe(k)) { toast('Aucun cours de boxe à cette date'); break; }
+        setBoxe(k, false);
+        save(); render();
+        if (document.getElementById('trophy-overlay').classList.contains('hidden')) toast('Cours de boxe retiré');
+        break;
+      }
+      if (!add) break;
+      if (isBoxe(k)) { toast('Ce cours est déjà noté'); break; }
+      setBoxe(k, true);
+      save(); render();
+      if (document.getElementById('trophy-overlay').classList.contains('hidden')) toast('Cours de boxe noté 🥊');
+      break;
     }
     case 'week-prev': ui.weekOffset--; render(); break;
     case 'week-next': if (ui.weekOffset < 0) ui.weekOffset++; render(); break;
